@@ -20,6 +20,10 @@ permissions:
 env:
   IMAGE: ghcr.io/egoushka/agent-skills-refs
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   image:
     runs-on: ubuntu-latest
