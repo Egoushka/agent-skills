@@ -4,6 +4,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 6
     groups:
       actions:
         patterns: ["*"]
@@ -14,6 +16,9 @@ updates:
     directories: ["/", "/refs"]
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 6
+      semver-major-days: 10
     commit-message:
       prefix: chore(deps)
 
@@ -21,5 +26,7 @@ updates:
     directory: /refs
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 6
     commit-message:
       prefix: chore(refs)
