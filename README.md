@@ -7,6 +7,8 @@
 
 A curated set of [Agent Skills](https://agentskills.io) for Claude Code, OpenCode, Codex and the other agents that read `SKILL.md`. It holds my own skills plus upstream ones I've reviewed, each upstream skill pinned to a commit. Every skill shows what it costs in context.
 
+Docs: <https://hrabovskyi.online/projects/agent-skills/docs/>
+
 The **[catalog site](https://egoushka.github.io/agent-skills/)** is the visual version of this page: token budgets per skill, upstream updates waiting for review, and recent activity.
 
 ## Install
