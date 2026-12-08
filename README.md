@@ -1,19 +1,42 @@
-# agent-skills
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
+  <img alt="agent-skills: Agent skills for Claude Code, OpenCode and Codex: my own plus reviewed upstream ones, each pinned to a commit and showing what it costs in context." src=".github/readme/banner-light.svg" width="100%">
+</picture>
 
-[![ci](https://github.com/Egoushka/agent-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Egoushka/agent-skills/actions/workflows/ci.yml)
-[![upstream-sync](https://github.com/Egoushka/agent-skills/actions/workflows/upstream-sync.yml/badge.svg)](https://github.com/Egoushka/agent-skills/actions/workflows/upstream-sync.yml)
-[![catalog](https://img.shields.io/badge/catalog-egoushka.github.io%2Fagent--skills-3b5bdb)](https://egoushka.github.io/agent-skills/)
-[![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+<p>
+  <a href="https://github.com/Egoushka/agent-skills/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Egoushka/agent-skills/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-5f5a51"></a>
+</p>
 
-A curated set of [Agent Skills](https://agentskills.io) for Claude Code, OpenCode, Codex and the other agents that read `SKILL.md`. It holds my own skills plus upstream ones I've reviewed, each upstream skill pinned to a commit. Every skill shows what it costs in context.
+Agent skills for Claude Code, OpenCode and Codex: my own plus reviewed upstream ones, each pinned to a commit and showing what it costs in context.
 
-Docs: <https://hrabovskyi.online/projects/agent-skills/docs/>
+A skill is a `SKILL.md` an agent loads when a task matches its description. Public ones are easy to find and hard to
+trust: they change under you, and each one adds to every session's context. This repo holds the [Agent
+Skills](https://agentskills.io) I use: my own, plus upstream ones I have read, pinned to a commit, checked byte for
+byte in CI, with their always-loaded and on-activation token cost in the catalog.
 
-The **[catalog site](https://egoushka.github.io/agent-skills/)** is the visual version of this page: token budgets per skill, upstream updates waiting for review, and recent activity.
+<img alt="The catalog site: skill count, context cost per skill and upstream updates waiting for review" src=".github/readme/catalog.png" width="100%">
 
-## Install
+<sub>The <a href="https://egoushka.github.io/agent-skills/">catalog site</a>, built from this repo by <code>make site</code> and published to GitHub Pages; screenshot of the live page.</sub>
 
-```bash
+## Quickstart
+
+You need Node 22.20 or later (what `skills` 1.10 asks for) and git; no account. This installs one skill (`retro`) into the current directory for
+Claude Code and shows it landed:
+
+```sh
+mkdir try-skills && cd try-skills
+npx -y skills add Egoushka/agent-skills --skill retro --agent claude-code --yes
+head -4 .claude/skills/retro/SKILL.md
+```
+
+### Install for your agents
+
+[`skills`](https://github.com/vercel-labs/skills) keeps one copy per machine and symlinks it into each agent's folder,
+so updating it once updates every agent. These run against your own home directory, so they are not part of the
+proven quickstart:
+
+```text
 npx skills add Egoushka/agent-skills                        # choose skills and agents interactively
 npx skills add Egoushka/agent-skills -g -s dev-references   # one skill, user-wide
 npx skills add Egoushka/agent-skills -g -a claude-code -a opencode -s '*' -y
@@ -22,9 +45,9 @@ npx skills update                                           # pull what changed 
 
 First run: after installing `dev-references`, ask your agent for a public API or a system-design topic and it answers with cited links. There is nothing to run, so there is no `doctor` command: when you report a problem, give the skill name, the agent and its version, and your OS.
 
-[`skills`](https://github.com/vercel-labs/skills) keeps one copy per machine and symlinks it into each agent's folder, so updating it once updates every agent.
-
-To stay current automatically, install the daily job with `./tools/sync/install-macos.sh`. It runs `npx skills update` and stages changed skills for Claude Desktop, which only accepts manual uploads. See [docs/sync.md](docs/sync.md).
+To stay current automatically on a Mac, install the daily job with `./tools/sync/install-macos.sh`. It runs
+`npx skills update` and stages changed skills for Claude Desktop, which only accepts manual uploads. See
+[docs/sync.md](docs/sync.md). Docs: <https://hrabovskyi.online/projects/agent-skills/docs/>
 
 ## Catalog
 
@@ -142,6 +165,14 @@ Installing a skill hands instructions and scripts to an agent that runs with you
 - [0001: A Git repository is the skills hub](docs/adr/0001-git-repository-as-skills-hub.md)
 - [0002: Vendor and pin community skills](docs/adr/0002-vendor-and-pin-community-skills.md)
 - [0003: Reference corpora are a search service, not skill content](docs/adr/0003-reference-corpora-as-a-search-service.md)
+
+## Help and feedback
+
+- **A skill misfires, or the install fails:** [open an issue](https://github.com/Egoushka/agent-skills/issues/new/choose)
+  with the skill name, your agent and the command you ran. [Troubleshooting](docs/guide/troubleshooting.md) covers the
+  common cases.
+- **A skill you want here:** the skill request form on the same page.
+- **A security problem:** follow [SECURITY.md](SECURITY.md), not a public issue.
 
 ## License
 
