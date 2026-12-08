@@ -20,6 +20,8 @@ npx skills add Egoushka/agent-skills -g -a claude-code -a opencode -s '*' -y
 npx skills update                                           # pull what changed since
 ```
 
+First run: after installing `dev-references`, ask your agent for a public API or a system-design topic and it answers with cited links. There is nothing to run, so there is no `doctor` command: when you report a problem, give the skill name, the agent and its version, and your OS.
+
 [`skills`](https://github.com/vercel-labs/skills) keeps one copy per machine and symlinks it into each agent's folder, so updating it once updates every agent.
 
 To stay current automatically, install the daily job with `./tools/sync/install-macos.sh`. It runs `npx skills update` and stages changed skills for Claude Desktop, which only accepts manual uploads. See [docs/sync.md](docs/sync.md).
