@@ -1,29 +1,10 @@
----
-name: test-anti-patterns
-description: >
-  Audit a test file or suite; produce a severity-ranked diagnostic report.
-  ALWAYS USE for tests that verify nothing, missing/tautological
-  assertions, swallowed/broad exceptions, flaky/order-dependent tests,
-  duplication, or magic values. Polyglot. DO NOT USE for direct edits:
-  writing-mstest-tests owns supplied MSTest assertions/attributes/lifecycle;
-  code-testing owns new tests. Exclude running tests, migration, assertion
-  metrics (assertion-quality), raw .NET coverage collection (run-tests),
-  non-.NET coverage collection/analysis (native tooling), project-wide .NET coverage/CRAP
-  (coverage-analysis), named-target .NET CRAP
-  (crap-score), behavioral/pseudo-mutation gaps (test-gap-analysis), test-mix/
-  happy-vs-error classification and trait distributions (test-tagging), or the
-  testsmells.org catalog (test-smell-detection).
-license: MIT
----
-
 # Test Anti-Pattern Detection
 
 Quick, pragmatic analysis of test code in any supported language for anti-patterns and quality issues that undermine test reliability, maintainability, and diagnostic value.
 
-> **Language-specific guidance**: Read the caller-provided or runtime-listed
-> `test-analysis-extensions` catalog and its matching language file when needed.
-> Do not invoke the reference-only
-> helper. If its files are absent, use the built-in framework rules below.
+[Scope](#inputs) · [Workflow and catalog](#workflow) ·
+[Severity calibration](#step-4-calibrate-severity-honestly) ·
+[Report](#step-5-report-findings) · [Validation](#validation)
 
 ## When to Use
 
@@ -35,16 +16,12 @@ Quick, pragmatic analysis of test code in any supported language for anti-patter
 
 ## When Not to Use
 
-- User wants to write new tests from scratch (use `code-testing`)
-- User wants direct implementation fixes rather than a diagnostic review (use the relevant write/edit skill)
-- User asks to fix swapped `Assert.AreEqual` argument order in MSTest (use `writing-mstest-tests`)
-- User asks to convert MSTest `DynamicData` from `IEnumerable<object[]>` to `ValueTuple` (use `writing-mstest-tests`)
-- User wants to run or execute tests (use `run-tests` for .NET)
-- User wants to migrate between test frameworks or versions (use migration skills)
-- User wants raw .NET coverage collection (use `run-tests`), non-.NET coverage collection or analysis (use native tooling), project-wide .NET coverage/CRAP metrics (use `coverage-analysis`), or named-target .NET CRAP (use `crap-score`)
-- User asks whether tests would catch a bug or wants behavioral/pseudo-mutation gaps (use `test-gap-analysis`)
-- User wants test-mix or happy-vs-error-path classification, standardized tagging, or trait/category distributions (use `test-tagging`)
-- User wants a deep formal test smell audit with academic taxonomy and extended catalog (use `test-smell-detection`)
+- User wants to write or fix tests, repair swapped MSTest `Assert.AreEqual` arguments, or migrate MSTest `DynamicData` from `IEnumerable<object[]>` to `ValueTuple` (hand off to `test-authoring`).
+- User wants a framework or version migration, not a read-only audit.
+- User wants to run tests or collect/analyze coverage or CRAP. For non-obvious .NET test runs and .NET coverage or CRAP (including a named target), name `dotnet-test-runner`; non-.NET coverage uses native tooling outside this review.
+- User asks whether tests would catch a bug or wants [static behavioral/pseudo-mutation gaps](test-gap-static.md)
+- User wants test-mix or happy-vs-error-path classification, standardized tagging, or trait/category distributions (hand off to `test-evidence`)
+- User wants [assertion quality metrics](assertion-quality.md) or a [formal academic smell audit](test-smell-detection.md)
 
 ## Inputs
 
@@ -56,7 +33,7 @@ Quick, pragmatic analysis of test code in any supported language for anti-patter
 
 ## Workflow
 
-### Step 1: Detect language and load extension
+### Step 1: Detect language and load its reference
 
 Resolve the named test path from the current workspace before asking for input.
 When no path is supplied, discover test files under the current directory using
@@ -65,19 +42,19 @@ the repository manifests and conventional test markers. The skill context's
 resolve target files relative to it.
 
 If one reader says a path is missing but a workspace glob/search finds it,
-normalize that exact path and retry. Use a shell text reader (`sed`/`cat` on
-Unix, `Get-Content` on PowerShell) only for a confirmed reader availability,
-transport, or path-normalization failure and only after verifying the canonical
-path remains inside the current workspace. Stop on content-exclusion,
+normalize that exact path and retry. If shell commands are permitted, use a
+shell text reader (`sed`/`cat` on Unix, `Get-Content` on PowerShell) only for a
+confirmed reader availability, transport, or path-normalization failure and
+only after verifying the canonical path remains inside the current workspace.
+Stop on content-exclusion,
 permission/policy, workspace-boundary, or unknown failures. Audit any discovered
 file that a permitted reader can access; never ask the user to paste it. If
 every permitted reader fails, report the exact blocker without bypassing
 security boundaries.
 
-Identify the language and framework. Read the matching bundled reference when
-needed, resolving its filename relative to the supplied catalog.
-Check only that known reference directory, never installation directories.
-If unavailable, use the catalog below and report the reference limitation.
+Identify the language and framework. Use the matching `lang-<language>.md` in
+this directory when needed. If unavailable, use the catalog below and report
+the reference limitation; never search installation directories.
 
 ### Step 2: Gather the test code
 
@@ -120,7 +97,7 @@ either attached to a finding or explicitly judged sound. In particular:
   nullable result before the assertion intended to prove it non-null.
 - When production code is supplied, note obvious untested contracts adjacent to
   a finding, but do not perform exhaustive branch or mutation analysis. Route
-  that broader question to `test-gap-analysis`.
+  that broader question to the static gap workflow only if requested.
 
 #### Critical -- Tests that give false confidence
 
@@ -142,7 +119,7 @@ either attached to a finding or explicitly judged sound. In particular:
 |---|---|
 | **Flakiness indicators** | Wall-clock sleeps/waits used for synchronization: `Thread.Sleep` / `Task.Delay` (.NET), `time.sleep` (Python), `setTimeout` / `await new Promise(r => setTimeout(...))` (JS/TS), `Thread.sleep` (Java/Kotlin), `time.Sleep` (Go), `sleep` (Ruby/Bash), `std::thread::sleep` (Rust), `Start-Sleep` (Pester), `std::this_thread::sleep_for` (C++). Wall-clock reads without abstraction: `DateTime.Now`/`UtcNow`, `datetime.now()`/`datetime.utcnow()`, `Date.now()` / `new Date()`, `System.currentTimeMillis()`, `time.Now()`, `Time.now`, `Instant::now()`, `Date()`/`Date.now`, `Get-Date`, `std::chrono::system_clock::now`. Unseeded randomness: `new Random()`, `random.random()`/`random.randint()`, `Math.random()`, `new Random()` (Java/Kotlin), `rand.Int()` without seed, `rand` (Ruby), `rand::random()` (Rust). Environment-dependent paths (hard-coded `C:\...`, `/tmp/...`, network hosts). |
 | **Test ordering dependency** | Static/global mutable state modified across tests; setup that doesn't fully reset state (`[TestInitialize]`, `setUp`, `beforeEach`, `before(:each)`, `BeforeEach`, `t.Cleanup`); tests that fail when run individually but pass in suite (or vice versa). Examples per language: `static` fields (.NET/Java), module-level globals (Python), top-level `let`/`const` in test file (JS/TS), `var` package globals (Go), class variables (Ruby), `static mut`/`lazy_static!`/`OnceCell` (Rust), `$script:` variables (PowerShell). |
-| **Over-mocking** | More mock setup lines than actual test logic. Verifying exact call sequences on mocks rather than outcomes. Mocking types the test owns. Per language: Moq/NSubstitute/FakeItEasy (.NET), `unittest.mock` / `pytest-mock` (Python), Jest auto-mocks / Sinon (JS/TS), Mockito/PowerMock (Java), gomock/testify mock (Go), RSpec mocks/mocha (Ruby), `mockall` (Rust), MockK (Kotlin), `Mock` cmdlet (Pester), gmock (C++). For a deep mock audit in .NET, use `exp-mock-usage-analysis`. |
+| **Over-mocking** | More mock setup lines than actual test logic. Verifying exact call sequences on mocks rather than outcomes. Mocking types the test owns. Per language: Moq/NSubstitute/FakeItEasy (.NET), `unittest.mock` / `pytest-mock` (Python), Jest auto-mocks / Sinon (JS/TS), Mockito/PowerMock (Java), gomock/testify mock (Go), RSpec mocks/mocha (Ruby), `mockall` (Rust), MockK (Kotlin), `Mock` cmdlet (Pester), gmock (C++). |
 | **Implementation coupling** | Testing private methods via reflection (`MethodInfo.Invoke`, `getattr` in Python, `(thing as any)` in TS, `Field.setAccessible(true)` in Java, `Object#send` in Ruby, internal `pub(crate)` access in Rust). Asserting on internal state instead of observable behavior. Verifying exact method call counts on collaborators instead of business outcomes. |
 | **Broad exception assertions** | `Assert.ThrowsException<Exception>(...)` (.NET) / `pytest.raises(Exception)` / `expect(fn).toThrow(Error)` without a message matcher / `assertThrows(Exception.class, ...)` (Java) / `assert.Error(t, err)` without checking the kind / `expect { ... }.to raise_error` without class (RSpec) / `#[should_panic]` without `expected = "..."` / `Should -Throw` without `-ExpectedMessage` / `EXPECT_ANY_THROW` instead of `EXPECT_THROW(stmt, SpecificType)`. |
 | **Weak transformation oracle** | A normalization, casing, trimming, mapping, or conversion test supplies an input already in the expected form, so a no-op implementation passes even though the assertion may catch other defects. Use an input that must change and assert an independently derived expected value. A producer/consumer round trip is useful but does not replace an independent format assertion when both sides could share the same defect. |
@@ -153,7 +130,7 @@ either attached to a finding or explicitly judged sound. In particular:
 |---|---|
 | **Poor naming** | Test names like `Test1`, `TestMethod`, or `test` that don't describe the scenario or outcome. Use the loaded extension when available; otherwise follow the existing naming convention in the same suite. |
 | **Magic values** | Unexplained numbers or strings in arrange/assert: `Assert.AreEqual(42, result)` / `assert result == 42` / `expect(result).toBe(42)` -- what does 42 mean? |
-| **Duplicate tests** | Three or more test methods with near-identical bodies that differ only in a single input value. Should be parametrized: `[DataRow]`/`[Theory]`/`[TestCase]` (.NET), `@pytest.mark.parametrize` (pytest), `test.each` / `it.each` (Jest/Vitest), `@ParameterizedTest` + `@ValueSource` (JUnit 5), `@DataProvider` (TestNG), Go table-driven tests, `where` / shared examples (RSpec), `#[rstest]` (Rust), `@ParameterizedTest` + `@MethodSource` (Kotlin), `-ForEach` / `-TestCases` (Pester), `INSTANTIATE_TEST_SUITE_P` (GoogleTest), `SECTION` / `GENERATE` (Catch2), `TEST_CASE_TEMPLATE` (doctest). For a detailed duplication analysis in .NET, use `exp-test-maintainability`. Note: Two tests covering distinct boundary conditions (e.g., zero vs. negative) are NOT duplicates -- separate tests for different edge cases provide clearer failure diagnostics and are a valid practice. |
+| **Duplicate tests** | Three or more test methods with near-identical bodies that differ only in a single input value. Should be parametrized: `[DataRow]`/`[Theory]`/`[TestCase]` (.NET), `@pytest.mark.parametrize` (pytest), `test.each` / `it.each` (Jest/Vitest), `@ParameterizedTest` + `@ValueSource` (JUnit 5), `@DataProvider` (TestNG), Go table-driven tests, `where` / shared examples (RSpec), `#[rstest]` (Rust), `@ParameterizedTest` + `@MethodSource` (Kotlin), `-ForEach` / `-TestCases` (Pester), `INSTANTIATE_TEST_SUITE_P` (GoogleTest), `SECTION` / `GENERATE` (Catch2), `TEST_CASE_TEMPLATE` (doctest). Note: Two tests covering distinct boundary conditions (e.g., zero vs. negative) are NOT duplicates -- separate tests for different edge cases provide clearer failure diagnostics and are a valid practice. |
 | **Giant tests** | Test methods exceeding ~30 lines or testing multiple behaviors at once. Hard to diagnose when they fail. |
 | **Assertion messages that repeat the assertion** | `Assert.AreEqual(expected, actual, "Expected and actual are not equal")` / `assert x == y, "x is not equal to y"` / `assertEquals(x, y, "values not equal")` add no information. Messages should describe the business meaning. |
 | **Missing AAA / Given-When-Then separation** | Arrange/Act/Assert (or Given/When/Then for BDD frameworks like RSpec, Kotest behavior specs, Pester) phases are interleaved or indistinguishable. |
@@ -172,7 +149,10 @@ either attached to a finding or explicitly judged sound. In particular:
 Before reporting, re-check each finding against these severity rules:
 
 - **Critical/High**: Only for issues that cause tests to give false confidence or be unreliable. A test that always passes regardless of correctness is Critical. Shared mutable state is High when it is a latent isolation risk, but **Critical when the user reports actual order-dependent failures or the code proves one test requires another to run first**. Missing-await on async assertions is Critical (silent pass).
-- **Medium**: Only for issues that actively harm maintainability -- 5+ nearly-identical tests, truly meaningless names like `Test1` / `test` / `it1`.
+- **Medium**: Only for issues that actively harm maintainability, such as a
+  group of five or more near-identical tests or truly meaningless names like
+  `Test1` / `test` / `it1`. Three or four equivalent tests qualify as a
+  duplication finding, but duplication alone in such a group is Low.
 - **Low**: Cosmetic naming mismatches, minor style preferences, assertion messages that could be better. When in doubt, rate Low.
 - **Use the caller's severity vocabulary consistently.** If the caller asks for
   Critical / Warning / Info, map latent reliability risks to Warning and
@@ -215,7 +195,7 @@ IMPORTANT: If the tests are well-written, say so clearly up front. Do not inflat
 
 ### Step 5: Report findings
 
-**Depth bar — a tidy report that is shallower than an unassisted review is a failure.** Before writing, satisfy all five:
+**Depth bar — a tidy report that is shallower than an unassisted review is a failure.** Before writing, satisfy all six:
 
 1. **Account for every test in scope.** Build the complete method/field inventory
    before summarizing. For a systematic pattern such as coverage touching,
@@ -240,8 +220,8 @@ IMPORTANT: If the tests are well-written, say so clearly up front. Do not inflat
 4. **Name obvious adjacent gaps without widening into mutation analysis** —
    when production code is supplied, note directly related untested throws,
    null results, boundary values, and round-trip/culture-sensitivity risks in an
-   **Adjacent coverage gaps** section. Use `test-gap-analysis` for exhaustive
-   branch-by-branch behavioral gaps.
+   **Adjacent coverage gaps** section. Leave exhaustive branch-by-branch
+   behavioral gaps to the static gap workflow when requested.
 5. **Keep the report internally consistent.** Summary counts must equal the enumerated findings. Publish a settled conclusion: do all reconsidering before you write, and never leave "wait, that's wrong" / "this should fail but doesn't" reasoning in the output.
 6. **Make non-findings decisive.** For a clean or mostly clean small suite, name
    the suspicious constructs you cleared and the framework rule that makes each
@@ -250,7 +230,7 @@ IMPORTANT: If the tests are well-written, say so clearly up front. Do not inflat
 
 Present findings in this structure:
 
-1. **Summary** -- Total issues found, broken down by severity (Critical / High / Medium / Low). If tests are well-written, lead with that assessment.
+1. **Summary** -- Total issues found by severity, using the caller's labels or the default Critical / High / Medium / Low. If tests are well-written, lead with that assessment.
 2. **Critical and High findings** -- List each with:
    - The anti-pattern name
    - The specific location (file, method name, line)
@@ -259,7 +239,7 @@ Present findings in this structure:
 3. **Medium and Low findings** -- Summarize in a table unless the user wants full detail
 4. **Positive observations** -- Call out things the tests do well (sealed class, specific exception types, data-driven tests, clear AAA structure, proper use of fakes, good naming). Don't only report negatives.
 
-Before publishing, assign each finding a stable identity. A grouped row counts
+Before reporting, assign each finding a stable identity. A grouped row counts
 as one finding regardless of how many methods it lists; separate rows count
 separately. Recompute the summary from those rows. Keep `affected tests` as a
 different number so a bundled finding cannot create a hidden count mismatch.
@@ -297,7 +277,6 @@ If there are many findings, recommend which to fix first:
 | Flagging separate boundary tests as duplicates | Two tests for zero and negative inputs test different edge cases. Only flag as duplicates when 3+ tests have truly identical bodies differing by a single value. |
 | Rating cosmetic issues as Medium | Naming mismatches (e.g., method name says `ArgumentException` but asserts `ArgumentOutOfRangeException`) are Low, not Medium -- the test still works correctly. |
 | Ignoring the test framework | Use the terminology of the framework you loaded from the language extension; don't describe a pytest suite in MSTest terms. |
-| Missing the forest for the trees | If 80% of tests have no assertions, lead with that systemic issue rather than listing every instance |
 | Trading depth for tidiness | A severity table and positive observations do not substitute for coverage of every test, exact expected values in fixes, and the adjacent error-path/boundary gaps |
 | Contradicting yourself in the report | Reason first, then write one settled verdict per finding — never emit "wait, that's wrong" / "should fail but doesn't" reconsiderations |
 | Counts that don't add up | The summary's per-severity totals must match the findings you listed |
