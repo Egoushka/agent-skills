@@ -28,7 +28,7 @@
       "path": "skills/productivity/grilling",
       "repo": "mattpocock/skills",
       "ref": "HEAD",
-      "rev": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "rev": "665a2d04a818b88e57e5f535f958794134857c25",
       "license": "MIT",
       "license_file": "LICENSE",
       "category": "planning",
@@ -434,15 +434,15 @@
       "why": "C# refactoring from the .NET team; complements the pinned dotnet set. Pinned at a newer rev than the rest until agent-skills#1 moves them."
     },
     {
-      "name": "test-anti-patterns",
+      "name": "test-review",
       "repo": "dotnet/skills",
-      "path": "plugins/dotnet-test/skills/test-anti-patterns",
+      "path": "plugins/dotnet-test/skills/test-review",
       "ref": "HEAD",
-      "rev": "9eaf7c5a06c28df63e70268ea9c9363c20a7ca04",
+      "rev": "37a179da5f5bde4db2f24956afc9f58e933a095d",
       "license": "MIT",
       "license_file": "LICENSE",
       "category": "dotnet",
-      "why": "Finds flaky, over-mocked and assertion-free .NET tests; framework-agnostic, unlike the MSTest-only writers."
+      "why": "Read-only test review and per-test grading in any language, with the anti-pattern reference; upstream folded test-anti-patterns into it."
     },
     {
       "name": "gh-stack",
