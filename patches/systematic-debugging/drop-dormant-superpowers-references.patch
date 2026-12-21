@@ -1,0 +1,18 @@
+Drop the pointer to the uninstalled verification-before-completion skill.
+
+The workspace prunes `verification-before-completion` (D-482), so this reference named a skill
+the agent cannot load. The verification rule stays as plain text.
+
+diff --git a/skills/systematic-debugging/SKILL.md b/skills/systematic-debugging/SKILL.md
+index 62fc752..fcbf733 100644
+--- a/skills/systematic-debugging/SKILL.md
++++ b/skills/systematic-debugging/SKILL.md
+@@ -186,7 +186,7 @@ You MUST complete each phase before proceeding to the next.
+    - Test passes now?
+    - No other tests broken?
+    - Issue actually resolved?
+-   - Use the `superpowers:verification-before-completion` skill before claiming success
++   - Verify with a fresh command run and its output before claiming success
+ 
+ 4. **If Fix Doesn't Work**
+    - STOP
