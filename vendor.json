@@ -291,9 +291,10 @@
       "license_file": "LICENSE",
       "category": "planning",
       "patches": [
-        "patches/writing-plans/prompts-chat-scope-and-blocking-questions.patch"
+        "patches/writing-plans/prompts-chat-scope-and-blocking-questions.patch",
+        "patches/writing-plans/drop-dormant-superpowers-references.patch"
       ],
-      "why": "Turns an approved spec into a task-by-task plan with exact files, interfaces and failing tests, then hands off to subagent-driven-development or executing-plans. Patched: a plan states what is in and out of scope and asks at most 1-2 blocking questions (idea from prompts.chat, CC0)."
+      "why": "Turns an approved spec into a task-by-task plan with exact files, interfaces and failing tests. Patched: a plan states what is in and out of scope and asks at most 1-2 blocking questions (idea from prompts.chat, CC0), and references to the uninstalled worktree and executor skills are cut."
     },
     {
       "name": "executing-plans",
@@ -343,7 +344,10 @@
       "license": "MIT",
       "license_file": "LICENSE",
       "category": "debugging",
-      "why": "Root cause before any fix, in four phases; after three failed fixes it stops to question the design."
+      "patches": [
+        "patches/systematic-debugging/drop-dormant-superpowers-references.patch"
+      ],
+      "why": "Root cause before any fix, in four phases; after three failed fixes it stops to question the design. Patched: drops a reference to the uninstalled verification-before-completion skill."
     },
     {
       "name": "verification-before-completion",
