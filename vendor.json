@@ -469,6 +469,39 @@
       "license_file": "LICENSE",
       "category": "security",
       "why": "Cloudflare's source-first security audit: six phases with isolated hunter agents, a fresh verifier per candidate and independent record verification, ending in a findings.json checked by zero-dependency node validators. Token-heavy and multi-agent: the workspace security skill runs it as its deep tier before a paid endpoint goes public, not per PR."
+    },
+    {
+      "name": "blood",
+      "repo": "anomalyco/blood",
+      "path": "skills/blood",
+      "ref": "refs/tags/v0.0.19",
+      "rev": "2d107f137191b2c89b36998034017627a48fbf34",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "category": "workflow",
+      "why": "Store-backed Blood language (pre-alpha): write, test, lint and ship `.blood` packages, plus compiler/std signatures, errors, traps and examples. Pinned to the v0.0.19 toolchain installed on the devbox; the upstream maintenance scripts stay with the upstream copy."
+    },
+    {
+      "name": "modern-web-guidance",
+      "repo": "GoogleChrome/modern-web-guidance",
+      "path": "skills/modern-web-guidance",
+      "ref": "HEAD",
+      "rev": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+      "license": "Apache-2.0",
+      "license_file": "LICENSE",
+      "category": "frontend",
+      "why": "Google Chrome's search/retrieve guide to current HTML, CSS and client-side JavaScript best practices, including Baseline/fallback and legacy-scan flows. Requires outbound network for `npx -y modern-web-guidance@latest`; complements the workspace ui-design and design-taste-frontend skills with platform guidance."
+    },
+    {
+      "name": "icon-design",
+      "repo": "Jaksenc/icon-design",
+      "path": "skills/icon-design",
+      "ref": "HEAD",
+      "rev": "da41f91f2d72e467571eb4332a8c0d113279b795",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "category": "frontend",
+      "why": "Works with an existing icon set or creates a custom family, with SVG audit, manifest check and light/dark gallery tooling in a zero-dependency `scripts/icon_tool.py`. Matches the host geometry and preserves established icon bindings."
     }
   ]
 }
