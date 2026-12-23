@@ -1,0 +1,19 @@
+Drop pointers to the upstream prototype and animation-vocabulary skills, which the hub leaves out.
+
+diff --git a/skills/ui-research/SKILL.md b/skills/ui-research/SKILL.md
+--- a/skills/ui-research/SKILL.md
++++ b/skills/ui-research/SKILL.md
+@@ -1,5 +1,5 @@
+ ---
+ name: ui-research
+-description: Research a UI question before building — open the products, open-source components, and docs that solve it best, measure what they do (states, keyboard, motion, copy), and turn it into one recommendation with exact values for this project. Can deliver the result as a handoff prompt for another agent. Use when the user asks to research a component, pattern, flow, or interaction, asks "how do the best apps do this?", wants references, prior art, or inspiration before designing, or asks for UI research to hand off. Not for research unrelated to interfaces. For building several versions to compare use prototype; for naming an effect use animation-vocabulary.
++description: Research a UI question before building — open the products, open-source components, and docs that solve it best, measure what they do (states, keyboard, motion, copy), and turn it into one recommendation with exact values for this project. Can deliver the result as a handoff prompt for another agent. Use when the user asks to research a component, pattern, flow, or interaction, asks "how do the best apps do this?", wants references, prior art, or inspiration before designing, or asks for UI research to hand off. Not for research unrelated to interfaces.
+ ---
+ 
+@@ -89,5 +89,5 @@
+ The rows above show the format. They are not findings to reuse.
+ 
+-Link every source and show the screenshots that carry a point. Then name the next step: `/prototype` if it comes down to feel, or the skill that builds it.
++Link every source and show the screenshots that carry a point. Then name the next step.
+ 
+ ## Handoff

@@ -502,6 +502,34 @@
       "license_file": "LICENSE",
       "category": "frontend",
       "why": "Works with an existing icon set or creates a custom family, with SVG audit, manifest check and light/dark gallery tooling in a zero-dependency `scripts/icon_tool.py`. Matches the host geometry and preserves established icon bindings."
+    },
+    {
+      "name": "ui-research",
+      "repo": "emilkowalski/skills",
+      "path": "skills/ui-research",
+      "ref": "HEAD",
+      "rev": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "category": "frontend",
+      "patches": [
+        "patches/ui-research/drop-unvendored-skill-pointers.patch"
+      ],
+      "why": "Researches a UI decision against real products, open-source components and accessibility guidance, measuring states, keyboard, motion and copy, and ends in one recommendation with exact values or a handoff prompt. Patched to drop pointers to the upstream prototype and animation-vocabulary skills the hub leaves out."
+    },
+    {
+      "name": "unslop-anything",
+      "repo": "erkamyaman/unslop-anything",
+      "path": "skills/unslop-anything",
+      "ref": "HEAD",
+      "rev": "048f9c5c2d09a82b91333ec63e40239123dc82d8",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "category": "frontend",
+      "why": "Finds and fixes AI-looking UI and UX in web and mobile apps with a fussy review workflow, scored reports, treatment passes and a zero-dependency Node detector (`scripts/detect.js`, Node 18+) plus wiring recorder. Use for audits, reviews and unslop/polish passes on generated interfaces.",
+      "patches": [
+        "patches/unslop-anything/constants-guard-markers.patch"
+      ]
     }
   ]
 }
