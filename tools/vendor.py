@@ -44,8 +44,9 @@ def apply_patches(entry: dict, rev: str, work: Path) -> None:
     """Apply the entry's `patches` in order to a checkout of upstream at `rev`.
 
     Each patch is a diff in upstream paths under patches/<name>/, so it also reads as the fix
-    to propose upstream. One that no longer applies stops the run rather than shipping the
-    unpatched text (`sync --update` keeps that skill at its pin and moves the others): refresh it against the new upstream, or drop it if upstream changed the line.
+    to propose upstream. One that no longer applies fails its skill rather than shipping the
+    unpatched text: refresh it against the new upstream, or drop it if upstream changed the line.
+    The other skills are still tried (`sync --update` keeps the failed one at its pin).
     """
     for patch in entry.get("patches", []):
         try:
@@ -166,7 +167,7 @@ def cmd_status(as_json: bool) -> int:
 def cmd_sync(names: list[str], update: bool, report: str | None) -> int:
     config = load_vendor()
     entries = [e for e in config["skills"] if not names or e["name"] in names]
-    sections, flags, held, changed_any = [], [], [], False
+    sections, flags, held, stale, changed_any = [], [], [], [], False
     for entry in entries:
         dest = SKILLS_DIR / entry["name"]
         old_rev = entry["rev"]
@@ -175,9 +176,8 @@ def cmd_sync(names: list[str], update: bool, report: str | None) -> int:
         try:
             fetch(entry, new_rev, dest)
         except StalePatch as exc:
-            if not update:
-                raise
             held.append(entry["name"])
+            stale.append(str(exc))
             flags.append(f"`{entry['name']}`: kept at `{old_rev[:7]}`, a local patch no longer applies to `{new_rev[:7]}`")
             print(f"  ! {entry['name']:<28} {old_rev[:7]} kept: {exc}")
             continue
@@ -207,14 +207,23 @@ def cmd_sync(names: list[str], update: bool, report: str | None) -> int:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             out.write(f"changed={'true' if changed_any else 'false'}\n")
             out.write(f"held={' '.join(held)}\n")
+    # An update exits 0 so the pull request with the other skills still opens; the workflow fails on `held` after it.
+    if stale and not update:
+        raise StalePatch("\n".join(stale))
     return 0
 
 
 def cmd_verify() -> int:
-    failures = 0
+    failures, stale = 0, []
     for entry in load_vendor()["skills"]:
         expected = Path(tempfile.mkdtemp(prefix="verify-")) / entry["name"]
-        fetch(entry, entry["rev"], expected)
+        try:
+            fetch(entry, entry["rev"], expected)
+        except StalePatch as exc:
+            stale.append(str(exc))
+            print(f"  ✗ {exc}")
+            shutil.rmtree(expected.parent)
+            continue
         local, upstream = snapshot(SKILLS_DIR / entry["name"]), snapshot(expected)
         shutil.rmtree(expected.parent)
         count = len(entry.get("patches", []))
@@ -225,7 +234,9 @@ def cmd_verify() -> int:
             print(f"  ✗ {entry['name']}: differs from {source} in {', '.join(drift[:10])}")
         else:
             print(f"  ✓ {entry['name']:<28} identical to {source}")
-    return 1 if failures else 0
+    if stale:
+        print(f"{len(stale)} stale patches:", *(f"  {message}" for message in stale), sep="\n")
+    return 1 if failures or stale else 0
 
 
 def main() -> int:
