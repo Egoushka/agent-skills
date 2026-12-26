@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import difflib
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import vendor  # noqa: E402
@@ -57,6 +59,23 @@ class LocalPatches(unittest.TestCase):
     def test_entry_without_patches_is_untouched(self):
         vendor.apply_patches({"name": "demo", "repo": "someone/skills"}, "c" * 40, self.work)
         self.assertEqual((self.work / PATH).read_text(encoding="utf-8"), ORIGINAL)
+
+    def test_an_update_keeps_a_skill_with_a_stale_patch_and_moves_the_others(self):
+        skills = [{"name": n, "repo": "someone/skills", "rev": "a" * 40} for n in ("stale", "fine")]
+
+        def fetch(entry, rev, dest):
+            if entry["name"] == "stale":
+                raise vendor.StalePatch("stale: x.patch no longer applies")
+
+        output = self.work / "output"
+        with mock.patch.multiple(vendor, load_vendor=lambda: {"skills": skills}, save_vendor=mock.DEFAULT, fetch=fetch,
+                                 remote_head=lambda entry: "b" * 40, SKILLS_DIR=self.work / "skills"), \
+                mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}):
+            vendor.cmd_sync([], True, None)
+            self.assertEqual(["a" * 40, "b" * 40], [e["rev"] for e in skills])
+            self.assertEqual("changed=true\nheld=stale\n", output.read_text(encoding="utf-8"))
+            with self.assertRaises(vendor.StalePatch):
+                vendor.cmd_sync([], False, None)
 
 
 if __name__ == "__main__":
