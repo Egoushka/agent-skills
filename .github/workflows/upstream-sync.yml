@@ -61,3 +61,12 @@ jobs:
             skills/**
             vendor.json
             README.md
+
+      # Last, so one stale patch does not hold back the pull request with the other skills.
+      - name: Every local patch still applies
+        if: steps.sync.outputs.held != ''
+        env:
+          HELD: ${{ steps.sync.outputs.held }}
+        run: |
+          echo "::error::refresh the patches of: $HELD"
+          exit 1

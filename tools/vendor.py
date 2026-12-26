@@ -36,18 +36,22 @@ def remote_head(entry: dict) -> str:
     return out.split()[0]
 
 
+class StalePatch(RuntimeError):
+    """A local patch that no longer applies to the upstream text."""
+
+
 def apply_patches(entry: dict, rev: str, work: Path) -> None:
     """Apply the entry's `patches` in order to a checkout of upstream at `rev`.
 
     Each patch is a diff in upstream paths under patches/<name>/, so it also reads as the fix
     to propose upstream. One that no longer applies stops the run rather than shipping the
-    unpatched text: refresh it against the new upstream, or drop it if upstream changed the line.
+    unpatched text (`sync --update` keeps that skill at its pin and moves the others): refresh it against the new upstream, or drop it if upstream changed the line.
     """
     for patch in entry.get("patches", []):
         try:
             git("apply", str(ROOT / patch), cwd=work)
         except RuntimeError as exc:
-            raise RuntimeError(f"{entry['name']}: {patch} no longer applies to {entry['repo']}@{rev[:7]}: {exc}") from None
+            raise StalePatch(f"{entry['name']}: {patch} no longer applies to {entry['repo']}@{rev[:7]}: {exc}") from None
 
 
 def fetch(entry: dict, rev: str, into: Path) -> Path:
@@ -162,13 +166,21 @@ def cmd_status(as_json: bool) -> int:
 def cmd_sync(names: list[str], update: bool, report: str | None) -> int:
     config = load_vendor()
     entries = [e for e in config["skills"] if not names or e["name"] in names]
-    sections, flags, changed_any = [], [], False
+    sections, flags, held, changed_any = [], [], [], False
     for entry in entries:
         dest = SKILLS_DIR / entry["name"]
         old_rev = entry["rev"]
         new_rev = remote_head(entry) if update else old_rev
         before = snapshot(dest)
-        fetch(entry, new_rev, dest)
+        try:
+            fetch(entry, new_rev, dest)
+        except StalePatch as exc:
+            if not update:
+                raise
+            held.append(entry["name"])
+            flags.append(f"`{entry['name']}`: kept at `{old_rev[:7]}`, a local patch no longer applies to `{new_rev[:7]}`")
+            print(f"  ! {entry['name']:<28} {old_rev[:7]} kept: {exc}")
+            continue
         after = snapshot(dest)
         if before == after and new_rev == old_rev:
             print(f"  = {entry['name']:<28} {old_rev[:7]}")
@@ -194,6 +206,7 @@ def cmd_sync(names: list[str], update: bool, report: str | None) -> int:
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             out.write(f"changed={'true' if changed_any else 'false'}\n")
+            out.write(f"held={' '.join(held)}\n")
     return 0
 
 
