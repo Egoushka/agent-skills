@@ -1,7 +1,9 @@
-"""Tests for local patches on vendored skills: applied in order, and a stale one stops the run."""
+"""Tests for local patches on vendored skills: applied in order, and a stale one fails the run after every skill is tried."""
 from __future__ import annotations
 
+import contextlib
 import difflib
+import io
 import os
 import sys
 import tempfile
@@ -76,6 +78,36 @@ class LocalPatches(unittest.TestCase):
             self.assertEqual("changed=true\nheld=stale\n", output.read_text(encoding="utf-8"))
             with self.assertRaises(vendor.StalePatch):
                 vendor.cmd_sync([], False, None)
+
+    def stale_among_fine(self):
+        """vendor.py's surroundings for four skills, of which the first and third have a stale patch."""
+        names = ("stale-one", "fine-one", "stale-two", "fine-two")
+        skills = [{"name": n, "repo": "someone/skills", "rev": "a" * 40} for n in names]
+        fetched = []
+
+        def fetch(entry, rev, dest):
+            fetched.append(entry["name"])
+            if entry["name"].startswith("stale"):
+                raise vendor.StalePatch(f"{entry['name']}: x.patch no longer applies")
+
+        return fetched, mock.patch.multiple(vendor, load_vendor=lambda: {"skills": skills}, save_vendor=mock.DEFAULT,
+                                            fetch=fetch, SKILLS_DIR=self.work / "skills")
+
+    def test_a_sync_at_the_pins_tries_every_skill_and_fails_with_every_stale_patch(self):
+        fetched, surroundings = self.stale_among_fine()
+        with surroundings, mock.patch.dict(os.environ, {}, clear=True), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(vendor.StalePatch) as caught:
+                vendor.cmd_sync([], False, None)
+        self.assertEqual(["stale-one", "fine-one", "stale-two", "fine-two"], fetched)
+        self.assertEqual("stale-one: x.patch no longer applies\nstale-two: x.patch no longer applies", str(caught.exception))
+
+    def test_verify_checks_every_skill_and_lists_every_stale_patch_at_the_end(self):
+        fetched, surroundings = self.stale_among_fine()
+        with surroundings, contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(1, vendor.cmd_verify())
+        self.assertEqual(["stale-one", "fine-one", "stale-two", "fine-two"], fetched)
+        self.assertEqual(["2 stale patches:", "  stale-one: x.patch no longer applies", "  stale-two: x.patch no longer applies"],
+                         out.getvalue().splitlines()[-3:])
 
 
 if __name__ == "__main__":
